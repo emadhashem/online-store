@@ -1,0 +1,8 @@
+# python fastapi 
+__pycache__/
+*.pyc
+*.pyo
+*.venv
+*.db
+
+*.env
