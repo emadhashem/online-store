@@ -1,11 +1,10 @@
 from sqlalchemy import ForeignKey, DateTime, Table, Column, Numeric, func, Index, UniqueConstraint, CheckConstraint, Enum as SAEnum
 from .base import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from routers.auth.schemas import Role
+from .enums import Role, CartStatus, OrderStatus
 from typing import Optional
 from datetime import datetime
 from decimal import Decimal
-from enum import Enum
 
 
 class Users(Base):
@@ -14,12 +13,12 @@ class Users(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(unique=True, index=True)
     hashed_password: Mapped[str] = mapped_column(deferred=True)
-    role: Mapped[str] = mapped_column(default=Role.USER.value) 
+    role: Mapped[Role] = mapped_column(SAEnum(Role, values_callable=lambda e: [m.value for m in e]), default=Role.USER)
     carts: Mapped[list["Cart"]] = relationship(back_populates="user")
     orders: Mapped[list["Order"]] = relationship(back_populates="user")
     @property
     def is_admin(self):
-        return self.role == Role.ADMIN.value
+        return self.role == Role.ADMIN
 
 
 class PasswordResetToken(Base):
@@ -107,11 +106,6 @@ Product_Tags = Table(
 
 
 
-class CartStatus(str, Enum):
-    ACTIVE = "active"
-    CONVERTED = "converted"   # became an order at checkout
-    ABANDONED = "abandoned"   # expired / user started a new one
-
 class Cart(Base):
     __tablename__ = "carts"
 
@@ -145,11 +139,6 @@ class CartItem(Base):
     )
 
 
-
-class OrderStatus(str, Enum):
-    PENDING = "pending"
-    COMPLETED = "completed"
-    CANCELLED = "cancelled"
 
 class Order(Base):
     __tablename__ = "orders"
